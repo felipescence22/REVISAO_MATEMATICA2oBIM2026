@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revisão de Matemática - Jogo</title>
+    <!-- Tailwind CSS para Estilização Responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel para compilar JSX no navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Nunito:wght@700;900&display=swap');
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f0f9ff; /* Azul claro amigável */
+            margin: 0; padding: 0; 
+            touch-action: manipulation;
+        }
+        
+        h1, h2, h3, .title-font { font-family: 'Nunito', sans-serif; }
+
+        /* Formas Geométricas via CSS */
+        .clip-hexagon { clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%); }
+        .shape-rhombus { transform: rotate(45deg); }
+        .shape-parallelogram { transform: skewX(-20deg); }
+        .shape-trapezoid { border-bottom: 50px solid #9ca3af; border-left: 20px solid transparent; border-right: 20px solid transparent; height: 0; width: 80px; }
+
+        /* Animações */
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+        .fade-in { animation: fadeIn 0.4s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Esconder scrollbar no mapa para ficar limpo no mobile */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        const MapComponent = () => {
+            const Block = ({ color, icon, title, textColor = "text-gray-800" }) => (
+                <div className={`${color} w-full aspect-square border sm:border-2 border-gray-400 rounded sm:rounded-md flex flex-col items-center justify-center shadow-sm hover:shadow-md transition-shadow relative overflow-hidden`}>
+                    <span className="text-lg sm:text-2xl drop-shadow-sm mb-0.5 sm:mb-1">{icon}</span>
+                    <span className={`text-[6px] sm:text-[9px] font-black uppercase tracking-tight ${textColor} text-center leading-tight bg-white/80 w-full px-0.5 sm:px-1 py-0.5`}>{title}</span>
+                </div>
+            );
+
+            return (
+                <div className="w-full max-w-4xl mx-auto bg-gray-50 p-2 sm:p-4 border border-gray-300 rounded-xl shadow-md mb-6 overflow-hidden">
+                    <div className="w-full grid grid-cols-[1fr_16px_1fr_16px_1fr_16px_1fr_16px_1fr] sm:grid-cols-[1fr_24px_1fr_24px_1fr_24px_1fr_24px_1fr] grid-rows-[auto_16px_auto_16px_auto_16px_auto] sm:grid-rows-[auto_24px_auto_24px_auto_24px_auto] gap-0 bg-gray-400 border-2 sm:border-4 border-gray-700 p-1 sm:p-2 rounded-lg relative shadow-inner">
+                        
+                        {/* Ruas (Fundos Cinzas para Cruzamentos Perfeitos) */}
+                        <div className="col-start-1 col-span-9 row-start-2 bg-gray-300"></div>
+                        <div className="col-start-1 col-span-9 row-start-4 bg-gray-300"></div>
+                        <div className="col-start-1 col-span-9 row-start-6 bg-gray-300"></div>
+                        
+                        <div className="col-start-2 row-start-1 row-span-7 bg-gray-300"></div>
+                        <div className="col-start-4 row-start-1 row-span-7 bg-gray-300"></div>
+                        <div className="col-start-6 row-start-1 row-span-7 bg-gray-300"></div>
+                        <div className="col-start-8 row-start-1 row-span-7 bg-gray-300"></div>
+
+                        {/* Quadras - Linha 1 */}
+                        <div className="col-start-1 row-start-1 p-1"><Block color="bg-white" icon="🏥" title="Hospital" textColor="text-red-700"/></div>
+                        <div className="col-start-3 row-start-1 p-1"><Block color="bg-white" icon="💊" title="Farmácia" textColor="text-blue-800"/></div>
+                        <div className="col-start-5 row-start-1 p-1"><Block color="bg-white" icon="🛒" title="Shopping" textColor="text-purple-800"/></div>
+                        <div className="col-start-7 row-start-1 p-1"><Block color="bg-white" icon="🏦" title="Banco" textColor="text-yellow-800"/></div>
+                        <div className="col-start-9 row-start-1 p-1"><Block color="bg-white" icon="📚" title="Livraria" textColor="text-emerald-800"/></div>
+
+                        {/* Quadras - Linha 2 */}
+                        <div className="col-start-1 row-start-3 p-1"><Block color="bg-white" icon="🏛️" title="Museu" textColor="text-amber-800"/></div>
+                        <div className="col-start-3 row-start-3 p-1"><Block color="bg-white" icon="📦" title="Correios" textColor="text-orange-800"/></div>
+                        <div className="col-start-5 row-start-3 p-1"><Block color="bg-white" icon="⛪" title="Igreja" textColor="text-gray-700"/></div>
+                        <div className="col-start-7 row-start-3 p-1"><Block color="bg-white" icon="🏨" title="Hotel" textColor="text-cyan-800"/></div>
+                        <div className="col-start-9 row-start-3 p-1"><Block color="bg-white" icon="🍦" title="Sorveteria" textColor="text-pink-700"/></div>
+
+                        {/* Quadras - Linha 3 */}
+                        <div className="col-start-1 row-start-5 p-1"><Block color="bg-white" icon="🏢" title="Prédios" textColor="text-slate-800"/></div>
+                        <div className="col-start-3 row-start-5 p-1"><Block color="bg-white" icon="🏋️" title="Academia" textColor="text-rose-800"/></div>
+                        <div className="col-start-5 row-start-5 p-1"><Block color="bg-orange-50" icon="🏘️" title="Casas" textColor="text-orange-900"/></div>
+                        <div className="col-start-7 row-start-5 p-1"><Block color="bg-white" icon="⛽" title="Posto" textColor="text-red-600"/></div>
+                        <div className="col-start-9 row-start-5 p-1"><Block color="bg-blue-50" icon="🏫" title="Escola" textColor="text-indigo-800"/></div>
+
+                        {/* Quadras - Linha 4 */}
+                        <div className="col-start-1 row-start-7 p-1"><Block color="bg-white" icon="📰" title="Banca" textColor="text-gray-800"/></div>
+                        <div className="col-start-3 row-start-7 p-1"><Block color="bg-white" icon="🐕" title="Pet Shop" textColor="text-teal-800"/></div>
+                        <div className="col-start-5 row-start-7 p-1"><Block color="bg-white" icon="🍽️" title="Restaurante" textColor="text-red-800"/></div>
+                        <div className="col-start-7 row-start-7 p-1"><Block color="bg-fuchsia-50" icon="🎭" title="Teatro" textColor="text-fuchsia-800"/></div>
+                        <div className="col-start-9 row-start-7 p-1"><Block color="bg-white" icon="👗" title="Loja" textColor="text-purple-700"/></div>
+
+                        {/* Nomes das Ruas Horizontais */}
+                        <div className="col-start-1 row-start-2 relative flex items-center justify-center pointer-events-none z-10">
+                            <span className="absolute whitespace-nowrap bg-gray-200 px-2 py-0 sm:px-4 sm:py-0.5 text-[6px] sm:text-[10px] font-black text-gray-800 uppercase tracking-widest border border-gray-400 rounded-full shadow-sm">Rua 15 de novembro</span>
+                        </div>
+                        <div className="col-start-9 row-start-4 relative flex items-center justify-center pointer-events-none z-10">
+                            <span className="absolute whitespace-nowrap bg-gray-200 px-2 py-0 sm:px-4 sm:py-0.5 text-[6px] sm:text-[10px] font-black text-gray-800 uppercase tracking-widest border border-gray-400 rounded-full shadow-sm">Rua Paraibuna</span>
+                        </div>
+                        <div className="col-start-3 row-start-6 relative flex items-center justify-center pointer-events-none z-10">
+                            <span className="absolute whitespace-nowrap bg-gray-200 px-2 py-0 sm:px-4 sm:py-0.5 text-[6px] sm:text-[10px] font-black text-gray-800 uppercase tracking-widest border border-gray-400 rounded-full shadow-sm">Rua 13 de maio</span>
+                        </div>
+
+                        {/* Nomes das Ruas Verticais */}
+                        <div className="col-start-2 row-start-5 relative flex items-center justify-center pointer-events-none z-10">
+                            <span className="absolute whitespace-nowrap bg-gray-200 px-2 py-0 sm:px-4 sm:py-0.5 text-[6px] sm:text-[10px] font-black text-gray-800 uppercase tracking-widest border border-gray-400 rounded-full shadow-sm" style={{writingMode: 'vertical-rl', transform: 'rotate(180deg)'}}>Rua das Flores</span>
+                        </div>
+                        <div className="col-start-4 row-start-1 relative flex items-center justify-center pointer-events-none z-10">
+                            <span className="absolute whitespace-nowrap bg-gray-200 px-2 py-0 sm:px-4 sm:py-0.5 text-[6px] sm:text-[10px] font-black text-gray-800 uppercase tracking-widest border border-gray-400 rounded-full shadow-sm" style={{writingMode: 'vertical-rl', transform: 'rotate(180deg)'}}>Av. 9 de julho</span>
+                        </div>
+                        <div className="col-start-6 row-start-7 relative flex items-center justify-center pointer-events-none z-10">
+                            <span className="absolute whitespace-nowrap bg-gray-200 px-2 py-0 sm:px-4 sm:py-0.5 text-[6px] sm:text-[10px] font-black text-gray-800 uppercase tracking-widest border border-gray-400 rounded-full shadow-sm" style={{writingMode: 'vertical-rl', transform: 'rotate(180deg)'}}>Alameda Goiás</span>
+                        </div>
+                        <div className="col-start-8 row-start-3 relative flex items-center justify-center pointer-events-none z-10">
+                            <span className="absolute whitespace-nowrap bg-gray-200 px-2 py-0 sm:px-4 sm:py-0.5 text-[6px] sm:text-[10px] font-black text-gray-800 uppercase tracking-widest border border-gray-400 rounded-full shadow-sm" style={{writingMode: 'vertical-rl', transform: 'rotate(180deg)'}}>Av. Europa</span>
+                        </div>
+                        
+                    </div>
+                </div>
+            );
+        };
+
+        const PriceTable = () => (
+            <table className="w-full max-w-sm mx-auto mb-6 border-collapse border-2 border-gray-400 bg-white shadow-md text-sm sm:text-base">
+                <tbody>
+                    <tr className="hover:bg-gray-50 transition-colors"><td className="border-b border-r border-gray-300 p-3 flex flex-col items-center justify-center gap-1"><span className="text-4xl">🖥️</span><span className="font-semibold text-gray-700">Computador</span></td><td className="border-b border-gray-300 p-4 font-bold text-right text-lg text-gray-800">R$ 695,39</td></tr>
+                    <tr className="hover:bg-gray-50 transition-colors"><td className="border-b border-r border-gray-300 p-3 flex flex-col items-center justify-center gap-1"><span className="text-4xl">🛼</span><span className="font-semibold text-gray-700">Patins</span></td><td className="border-b border-gray-300 p-4 font-bold text-right text-lg text-gray-800">R$ 243,57</td></tr>
+                    <tr className="hover:bg-gray-50 transition-colors"><td className="border-b border-r border-gray-300 p-3 flex flex-col items-center justify-center gap-1"><span className="text-4xl">🎲</span><span className="font-semibold text-gray-700">Jogo de tabuleiro</span></td><td className="border-b border-gray-300 p-4 font-bold text-right text-lg text-gray-800">R$ 145,78</td></tr>
+                    <tr className="hover:bg-gray-50 transition-colors"><td className="border-r border-gray-300 p-3 flex flex-col items-center justify-center gap-1"><span className="text-4xl">📱</span><span className="font-semibold text-gray-700">Tablet</span></td><td className="p-4 font-bold text-right text-lg text-gray-800">R$ 269,62</td></tr>
+                </tbody>
+            </table>
+        );
+
+        const WorldCupTable = () => (
+            <table className="w-full max-w-lg mx-auto mb-6 border-collapse border border-gray-400 bg-white shadow-lg text-xs sm:text-base text-center overflow-hidden rounded-lg">
+                <thead className="bg-green-600 text-white">
+                    <tr>
+                        <th className="border border-green-700 p-1 sm:p-3 font-bold uppercase tracking-tight sm:tracking-wider text-[9px] sm:text-sm">SELEÇÕES</th>
+                        <th className="border border-green-700 p-1 sm:p-3 font-bold uppercase tracking-tight sm:tracking-wider text-[9px] sm:text-sm">VITÓRIAS</th>
+                        <th className="border border-green-700 p-1 sm:p-3 font-bold uppercase tracking-tight sm:tracking-wider text-[9px] sm:text-sm">DERROTAS</th>
+                        <th className="border border-green-700 p-1 sm:p-3 font-bold uppercase tracking-tight sm:tracking-wider text-[9px] sm:text-sm">EMPATES</th>
+                    </tr>
+                </thead>
+                <tbody className="text-gray-800">
+                    <tr className="bg-gray-50"><td className="border border-gray-300 p-1 sm:p-3 font-bold text-left pl-2 sm:pl-4 text-[10px] sm:text-base">BRASIL</td><td className="border border-gray-300 p-1 sm:p-3">7</td><td className="border border-gray-300 p-1 sm:p-3">4</td><td className="border border-gray-300 p-1 sm:p-3">3</td></tr>
+                    <tr><td className="border border-gray-300 p-1 sm:p-3 font-bold text-left pl-2 sm:pl-4 text-[10px] sm:text-base">MÉXICO</td><td className="border border-gray-300 p-1 sm:p-3">5</td><td className="border border-gray-300 p-1 sm:p-3">3</td><td className="border border-gray-300 p-1 sm:p-3">4</td></tr>
+                    <tr className="bg-gray-50"><td className="border border-gray-300 p-1 sm:p-3 font-bold text-left pl-2 sm:pl-4 text-[10px] sm:text-base">ITÁLIA</td><td className="border border-gray-300 p-1 sm:p-3">6</td><td className="border border-gray-300 p-1 sm:p-3">2</td><td className="border border-gray-300 p-1 sm:p-3">3</td></tr>
+                    <tr><td className="border border-gray-300 p-1 sm:p-3 font-bold text-left pl-2 sm:pl-4 text-[10px] sm:text-base">ALEMANHA</td><td className="border border-gray-300 p-1 sm:p-3">4</td><td className="border border-gray-300 p-1 sm:p-3">4</td><td className="border border-gray-300 p-1 sm:p-3">7</td></tr>
+                </tbody>
+            </table>
+        );
+
+        const FiguresComponent = () => (
+            <div className="w-full max-w-md mx-auto bg-white border-2 border-gray-300 mb-6 p-8 flex flex-wrap justify-center items-center gap-8 rounded-xl shadow-inner relative">
+                <div className="w-24 h-12 bg-gray-400 border-2 border-gray-700 shadow-sm"></div> {/* Retângulo */}
+                <div className="w-16 h-16 bg-gray-400 border-2 border-gray-700 shadow-sm shape-rhombus mx-4 mt-2"></div> {/* Losango */}
+                <div className="w-24 h-16 bg-gray-400 border-2 border-gray-700 shadow-sm shape-parallelogram"></div> {/* Paralelogramo grande */}
+                <div className="w-16 h-16 bg-gray-400 border-2 border-gray-700 shadow-sm ml-4"></div> {/* Quadrado */}
+                <div className="shape-trapezoid drop-shadow-md"></div> {/* Trapézio */}
+                <div className="w-12 h-16 bg-gray-400 border-2 border-gray-700 shadow-sm shape-parallelogram"></div> {/* Paralelogramo pequeno */}
+                <div className="w-14 h-14 bg-gray-400 border-2 border-gray-700 shadow-sm" style={{clipPath: 'polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)'}}></div> {/* Pipa/Losango irregular */}
+            </div>
+        );
+
+        const GraphComponent = () => (
+            <div className="w-full max-w-lg mx-auto bg-white p-6 border-2 border-gray-200 rounded-xl shadow-lg mb-6 flex flex-col items-center">
+                <div className="text-sm font-bold mb-4 text-gray-700 uppercase tracking-widest text-center">Consumo mensal de água em litros</div>
+                
+                <div className="flex w-full h-64 gap-2 relative">
+                    {/* Eixo Y (Cartesiano) */}
+                    <div className="flex flex-col justify-between h-[calc(100%-24px)] text-xs text-gray-500 font-bold pr-2 text-right w-12 z-20">
+                        <span>500</span>
+                        <span>400</span>
+                        <span>300</span>
+                        <span>200</span>
+                        <span>100</span>
+                        <span>0</span>
+                    </div>
+
+                    {/* Área do Gráfico */}
+                    <div className="flex-1 flex items-end h-[calc(100%-24px)] border-l-2 border-b-2 border-gray-800 relative justify-around pt-2">
+                        {/* Linhas de Grade Horizontais */}
+                        <div className="absolute top-0 left-0 w-full h-[1px] bg-gray-200 -z-10"></div>
+                        <div className="absolute top-[20%] left-0 w-full h-[1px] bg-gray-200 -z-10"></div>
+                        <div className="absolute top-[40%] left-0 w-full h-[1px] bg-gray-200 -z-10"></div>
+                        <div className="absolute top-[60%] left-0 w-full h-[1px] bg-gray-200 -z-10"></div>
+                        <div className="absolute top-[80%] left-0 w-full h-[1px] bg-gray-200 -z-10"></div>
+
+                        {/* Barras (sem números em cima, guiadas pelo eixo Y) */}
+                        {[ 
+                            { h: '60%', label: 'jul' },
+                            { h: '50%', label: 'ago' },
+                            { h: '40%', label: 'set' },
+                            { h: '70%', label: 'out' },
+                            { h: '80%', label: 'nov' },
+                            { h: '90%', label: 'dez' }
+                        ].map((item, idx) => (
+                            <div key={idx} className="flex flex-col items-center justify-end h-full w-full group z-10 relative">
+                                <div className="w-6 sm:w-10 bg-gradient-to-t from-blue-700 to-blue-400 rounded-t-sm shadow-sm transition-transform group-hover:brightness-110" style={{height: item.h}}></div>
+                                <span className="absolute -bottom-6 text-[10px] sm:text-xs text-gray-700 font-semibold uppercase">{item.label}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        const ClothesComponent = () => (
+            <div className="w-full max-w-lg mx-auto bg-white p-6 rounded-xl shadow-lg mb-6 flex flex-col gap-6 items-center border border-gray-200">
+                <div className="bg-indigo-50 p-4 rounded-xl w-full flex flex-col items-center">
+                    <p className="text-sm font-bold text-indigo-800 mb-3 uppercase tracking-wider">Camisetas</p>
+                    <div className="flex gap-4 text-5xl">
+                        <span style={{filter: 'drop-shadow(2px 4px 2px rgba(0,0,0,0.2)) hue-rotate(220deg) saturate(1.5)'}}>👕</span> {/* Azul Escuro */}
+                        <span style={{filter: 'drop-shadow(2px 4px 2px rgba(0,0,0,0.2)) grayscale(100%) brightness(1.2)'}}>👕</span> {/* Listrada/Branca */}
+                        <span style={{filter: 'drop-shadow(2px 4px 2px rgba(0,0,0,0.2)) hue-rotate(80deg) saturate(1.2) brightness(0.9)'}}>👕</span> {/* Verde */}
+                        <span style={{filter: 'drop-shadow(2px 4px 2px rgba(0,0,0,0.2)) hue-rotate(40deg) saturate(2) brightness(1.1)'}}>👕</span> {/* Amarela */}
+                    </div>
+                </div>
+                <div className="bg-orange-50 p-4 rounded-xl w-full flex flex-col items-center">
+                    <p className="text-sm font-bold text-orange-800 mb-3 uppercase tracking-wider">Calças</p>
+                    <div className="flex gap-3 text-5xl flex-wrap justify-center">
+                        <span style={{filter: 'drop-shadow(2px 4px 2px rgba(0,0,0,0.2)) hue-rotate(200deg) brightness(0.9)'}}>👖</span> {/* Jeans Azul */}
+                        <span style={{filter: 'drop-shadow(2px 4px 2px rgba(0,0,0,0.2)) sepia(1) hue-rotate(30deg) brightness(1.2)'}}>👖</span> {/* Bege/Caqui */}
+                        <span style={{filter: 'drop-shadow(2px 4px 2px rgba(0,0,0,0.2)) grayscale(100%) brightness(1.5)'}}>👖</span> {/* Moletom Cinza */}
+                        <span style={{filter: 'drop-shadow(2px 4px 2px rgba(0,0,0,0.2)) grayscale(100%) brightness(0.3)'}}>👖</span> {/* Jeans Preto */}
+                        <span style={{filter: 'drop-shadow(2px 4px 2px rgba(0,0,0,0.2)) sepia(0.8) hue-rotate(50deg) brightness(0.8)'}}>👖</span> {/* Cargo Musgo */}
+                        <span style={{filter: 'drop-shadow(2px 4px 2px rgba(0,0,0,0.2)) hue-rotate(230deg) saturate(1.2) brightness(0.6)'}}>👖</span> {/* Jeans Escuro */}
+                    </div>
+                </div>
+            </div>
+        );
+
+        const MoneyComponent = () => (
+            <div className="w-full max-w-xl mx-auto bg-white p-6 rounded-xl shadow-lg mb-6 flex flex-col gap-8 items-center border border-gray-200 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]">
+                <div className="flex gap-4 flex-wrap justify-center">
+                    {/* 3 Notas de 5 Reais */}
+                    {[1,2,3].map(i => (
+                        <div key={i} className="w-32 h-16 bg-purple-50 border-2 border-purple-300 rounded shadow-md flex items-center justify-between px-3 transform rotate-[-2deg] transition-transform hover:scale-110 relative overflow-hidden">
+                            <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-purple-400 to-transparent"></div>
+                            <span className="font-bold text-purple-800 text-lg z-10">5</span>
+                            <span className="font-bold text-purple-700 text-xs text-center leading-tight z-10">REAIS</span>
+                            <span className="font-bold text-purple-800 text-lg z-10">5</span>
+                        </div>
+                    ))}
+                    {/* 1 Nota de 10 Reais */}
+                    <div className="w-32 h-16 bg-red-50 border-2 border-red-300 rounded shadow-md flex items-center justify-between px-3 transform rotate-[2deg] transition-transform hover:scale-110 relative overflow-hidden">
+                        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-red-400 to-transparent"></div>
+                        <span className="font-bold text-red-800 text-lg z-10">10</span>
+                        <span className="font-bold text-red-700 text-xs text-center leading-tight z-10">REAIS</span>
+                        <span className="font-bold text-red-800 text-lg z-10">10</span>
+                    </div>
+                </div>
+                <div className="flex gap-3 flex-wrap justify-center">
+                    {/* 5 Moedas de 10 Centavos (Genéricas) */}
+                    {[1,2,3,4,5].map(i => (
+                        <div key={i} className="w-14 h-14 rounded-full shadow-lg border-4 border-yellow-600 bg-gradient-to-br from-yellow-300 to-yellow-500 flex flex-col items-center justify-center transition-transform hover:scale-125">
+                            <span className="text-yellow-900 font-black text-lg leading-none mt-1">10</span>
+                            <span className="text-yellow-900 text-[7px] font-bold uppercase tracking-tighter">centavos</span>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+
+        const CroquiComponent = () => (
+            <div className="w-full max-w-md mx-auto bg-white p-4 rounded-xl shadow-lg mb-6 border border-gray-300">
+                <div className="grid grid-cols-[30px_1fr_1fr_1fr_1fr_1fr_1fr] gap-[1px] text-[10px] text-center bg-gray-400 border-[2px] border-gray-500 rounded-lg overflow-hidden">
+                    <div className="bg-gray-700 text-white flex items-center justify-center font-bold"></div>
+                    {['A', 'B', 'C', 'D', 'E', 'F'].map(l => <div key={l} className="bg-gray-700 text-white font-bold py-2">{l}</div>)}
+                    
+                    {[1,2,3,4,5,6,7,8,9].map(num => (
+                        <React.Fragment key={num}>
+                            <div className="bg-gray-700 text-white font-bold flex items-center justify-center h-10">{num}</div>
+                            {['A', 'B', 'C', 'D', 'E', 'F'].map(col => {
+                                let content = '';
+                                if(col==='C' && num===1) content = <div className="flex flex-col"><span className="text-lg">🏥</span><span className="text-[7px] uppercase font-bold">Farmácia</span></div>;
+                                if(col==='D' && num===4) content = <div className="flex flex-col"><span className="text-lg">📚</span><span className="text-[7px] uppercase font-bold">Livraria</span></div>;
+                                if(col==='E' && num===3) content = <div className="flex flex-col"><span className="text-lg">👠</span><span className="text-[7px] uppercase font-bold">Sapataria</span></div>;
+                                if(col==='B' && num===5) content = <div className="flex flex-col"><span className="text-lg">🏫</span><span className="text-[7px] uppercase font-bold">Escola</span></div>;
+                                if(col==='F' && num===6) content = <div className="flex flex-col"><span className="text-lg">🥖</span><span className="text-[7px] uppercase font-bold">Padaria</span></div>;
+                                if(col==='B' && num===7) content = <div className="flex flex-col"><span className="text-lg">🍿</span><span className="text-[7px] uppercase font-bold">Cinema</span></div>;
+                                if(col==='E' && num===9) content = <div className="flex flex-col"><span className="text-lg">🛒</span><span className="text-[7px] uppercase font-bold">Mercado</span></div>;
+                                return <div key={col+num} className="bg-gray-50 hover:bg-blue-100 transition-colors flex items-center justify-center border-b border-r border-gray-200">{content}</div>
+                            })}
+                        </React.Fragment>
+                    ))}
+                </div>
+            </div>
+        );
+
+        const RoletaComponent = () => {
+            const numbers = [9, 3, 5, 5, 4, 8, 6, 4, 7, 5, 1, 5, 6, 3, 9, 2];
+            const sliceAngle = 360 / 16; // 22.5 graus
+            return (
+                <div className="flex flex-col items-center mb-6">
+                    <div className="w-56 h-56 rounded-full border-8 border-gray-800 relative shadow-2xl overflow-hidden"
+                         style={{ 
+                             background: 'conic-gradient(from 0deg, #fca5a5 0 22.5deg, #fb923c 22.5deg 45deg, #fde047 45deg 67.5deg, #86efac 67.5deg 90deg, #93c5fd 90deg 112.5deg, #a78bfa 112.5deg 135deg, #f472b6 135deg 157.5deg, #e5e7eb 157.5deg 180deg, #fca5a5 180deg 202.5deg, #fb923c 202.5deg 225deg, #fde047 225deg 247.5deg, #86efac 247.5deg 270deg, #93c5fd 270deg 292.5deg, #a78bfa 292.5deg 315deg, #f472b6 315deg 337.5deg, #e5e7eb 337.5deg 360deg)' 
+                         }}>
+                        {numbers.map((num, i) => {
+                            const angle = (i * sliceAngle) + (sliceAngle / 2); // Meio da fatia
+                            return (
+                                <div key={i} className="absolute w-full h-full text-center font-black text-gray-900 text-xl"
+                                     style={{ transform: `rotate(${angle}deg)` }}>
+                                    {/* Ajuste de posição para alinhar o número perfeitamente na borda */}
+                                    <div className="pt-2 drop-shadow-md" style={{ transform: `rotate(0deg)` }}>{num}</div>
+                                </div>
+                            );
+                        })}
+                        {/* Pino Central */}
+                        <div className="absolute inset-0 m-auto w-4 h-4 bg-gray-900 rounded-full shadow-inner border-2 border-white"></div>
+                    </div>
+                    <div className="w-8 h-8 bg-gray-800 clip-triangle -mt-2 z-10 rotate-180"></div>
+                </div>
+            );
+        };
+
+        // RETA NUMÉRICA REFATORADA: Totalmente responsiva com flexbox ao invés de overflow
+        const RetaComponent = () => (
+            <div className="w-full max-w-3xl mx-auto bg-white p-4 sm:p-8 rounded-xl shadow-lg mb-6 border border-gray-200">
+                <div className="relative flex items-center justify-between w-full h-20 sm:h-24 px-2 sm:px-6">
+                    {/* Linha principal contínua com seta (Fundo) */}
+                    <div className="absolute left-0 right-0 h-1 sm:h-1.5 bg-gray-800 top-1/2 -translate-y-1/2 rounded-l-full z-0"></div>
+                    <div className="absolute -right-3 sm:-right-4 top-1/2 -translate-y-1/2 w-0 h-0 border-t-[6px] sm:border-t-[8px] border-t-transparent border-b-[6px] sm:border-b-[8px] border-b-transparent border-l-[10px] sm:border-l-[14px] border-l-gray-800 z-0"></div>
+
+                    {/* Divisões e textos da Reta */}
+                    {['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L'].map((label) => (
+                        <div key={label} className="flex flex-col items-center relative z-10 w-4 sm:w-8">
+                            {/* Letra Superior */}
+                            <span className="font-bold text-gray-700 text-[10px] sm:text-base mb-1 sm:mb-2">{label}</span>
+                            
+                            {/* Marcador Vertical (Traço) */}
+                            <div className="h-3 sm:h-5 w-[2px] sm:w-[3px] bg-gray-800"></div>
+                            
+                            {/* Valores Inferiores */}
+                            <div className="h-6 mt-1 sm:mt-2 relative w-full flex justify-center">
+                                {label === 'C' && <span className="absolute text-[8px] sm:text-sm font-bold text-blue-700">108</span>}
+                                {label === 'D' && <span className="absolute text-[8px] sm:text-sm font-bold text-blue-700">120</span>}
+                                {label === 'F' && <span className="absolute text-[8px] sm:text-sm font-bold text-blue-700">144</span>}
+                                {label === 'G' && <span className="absolute text-[8px] sm:text-sm font-bold text-blue-700">156</span>}
+                                {label === 'K' && <span className="absolute text-[8px] sm:text-sm font-bold text-blue-700">204</span>}
+                                {label === 'L' && <span className="absolute text-[8px] sm:text-sm font-bold text-blue-700">216</span>}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+
+        // PLANIFICAÇÕES REFATORADAS: Desenhadas com SVG preciso em vez de remendos CSS
+        
+        // (A) CORRETA: 6 faces laterais e 2 hexágonos opostos
+        const PlanificationA = () => (
+            <svg viewBox="0 0 120 120" className="w-full h-full max-h-28 drop-shadow-md p-2">
+                <g fill="#bfdbfe" stroke="#1e3a8a" strokeWidth="1.5" strokeLinejoin="round">
+                    {/* 6 Retângulos Laterais */}
+                    <rect x="0" y="40" width="20" height="40" />
+                    <rect x="20" y="40" width="20" height="40" />
+                    <rect x="40" y="40" width="20" height="40" />
+                    <rect x="60" y="40" width="20" height="40" />
+                    <rect x="80" y="40" width="20" height="40" />
+                    <rect x="100" y="40" width="20" height="40" />
+                    {/* Hexágono Topo */}
+                    <polygon points="40,40 60,40 70,23 60,6 40,6 30,23" fill="#60a5fa" />
+                    {/* Hexágono Base */}
+                    <polygon points="40,80 60,80 70,97 60,114 40,114 30,97" fill="#60a5fa" />
+                </g>
+            </svg>
+        );
+
+        // (B) INCORRETA: Faltando uma face lateral (apenas 5 retângulos)
+        const PlanificationB = () => (
+            <svg viewBox="0 0 120 120" className="w-full h-full max-h-28 drop-shadow-md p-2">
+                <g fill="#bfdbfe" stroke="#1e3a8a" strokeWidth="1.5" strokeLinejoin="round">
+                    {/* 5 Retângulos Laterais apenas */}
+                    <rect x="10" y="40" width="20" height="40" />
+                    <rect x="30" y="40" width="20" height="40" />
+                    <rect x="50" y="40" width="20" height="40" />
+                    <rect x="70" y="40" width="20" height="40" />
+                    <rect x="90" y="40" width="20" height="40" />
+                    {/* Hexágono Topo */}
+                    <polygon points="50,40 70,40 80,23 70,6 50,6 40,23" fill="#60a5fa" />
+                    {/* Hexágono Base */}
+                    <polygon points="50,80 70,80 80,97 70,114 50,114 40,97" fill="#60a5fa" />
+                </g>
+            </svg>
+        );
+
+        // (C) INCORRETA: Formato de Pirâmide Hexagonal (Triângulos em vez de retângulos)
+        const PlanificationC = () => (
+            <svg viewBox="0 0 120 120" className="w-full h-full max-h-28 drop-shadow-md p-2">
+                <g fill="#bfdbfe" stroke="#1e3a8a" strokeWidth="1.5" strokeLinejoin="round">
+                    {/* 6 Triângulos formando a pirâmide plana */}
+                    <polygon points="43,50 60,40 30,20" />
+                    <polygon points="60,40 77,50 90,20" />
+                    <polygon points="77,50 77,70 105,60" />
+                    <polygon points="77,70 60,80 90,100" />
+                    <polygon points="60,80 43,70 30,100" />
+                    <polygon points="43,70 43,50 15,60" />
+                    {/* Hexágono Central */}
+                    <polygon points="60,40 77,50 77,70 60,80 43,70 43,50" fill="#60a5fa" />
+                </g>
+            </svg>
+        );
+
+        // (D) INCORRETA: Planificação de um Prisma Quadrangular (4 Lados e base quadrada)
+        const PlanificationD = () => (
+            <svg viewBox="0 0 120 120" className="w-full h-full max-h-28 drop-shadow-md p-2">
+                <g fill="#bfdbfe" stroke="#1e3a8a" strokeWidth="1.5" strokeLinejoin="round">
+                    {/* 4 Retângulos */}
+                    <rect x="20" y="40" width="20" height="40" />
+                    <rect x="40" y="40" width="20" height="40" />
+                    <rect x="60" y="40" width="20" height="40" />
+                    <rect x="80" y="40" width="20" height="40" />
+                    {/* Quadrado Topo */}
+                    <rect x="40" y="20" width="20" height="20" fill="#60a5fa" />
+                    {/* Quadrado Base */}
+                    <rect x="40" y="80" width="20" height="20" fill="#60a5fa" />
+                </g>
+            </svg>
+        );
+
+        const PrismaHexagonal3D = () => (
+            <div className="flex flex-col items-center mb-6 w-full max-w-sm mx-auto bg-gray-50 p-6 rounded-xl border border-gray-300 shadow-inner">
+                <p className="text-sm text-gray-500 font-bold mb-4 uppercase tracking-widest text-center">Figura Base (Modelo 3D)</p>
+                <svg width="140" height="160" viewBox="0 0 100 120" className="drop-shadow-lg">
+                    {/* Faces traseiras ocultas (linhas tracejadas) para efeito 3D puro */}
+                    <polyline points="20,30 20,90" fill="none" stroke="#2563eb" strokeWidth="1" strokeDasharray="2,2" opacity="0.4"/>
+                    <polyline points="80,30 80,90" fill="none" stroke="#2563eb" strokeWidth="1" strokeDasharray="2,2" opacity="0.4"/>
+                    <polyline points="20,90 35,75 65,75 80,90" fill="none" stroke="#2563eb" strokeWidth="1" strokeDasharray="2,2" opacity="0.4"/>
+                    <polyline points="35,15 35,75" fill="none" stroke="#2563eb" strokeWidth="1" strokeDasharray="2,2" opacity="0.4"/>
+                    <polyline points="65,15 65,75" fill="none" stroke="#2563eb" strokeWidth="1" strokeDasharray="2,2" opacity="0.4"/>
+
+                    {/* Face Superior (Hexágono) */}
+                    <polygon points="35,15 65,15 80,30 65,45 35,45 20,30" fill="#93c5fd" stroke="#1e40af" strokeWidth="1.5" strokeLinejoin="round" />
+                    
+                    {/* Face Frontal-Esquerda */}
+                    <polygon points="20,30 35,45 35,105 20,90" fill="#60a5fa" stroke="#1e40af" strokeWidth="1.5" strokeLinejoin="round" />
+                    
+                    {/* Face Frontal (Meio) */}
+                    <polygon points="35,45 65,45 65,105 35,105" fill="#3b82f6" stroke="#1e40af" strokeWidth="1.5" strokeLinejoin="round" />
+                    
+                    {/* Face Frontal-Direita */}
+                    <polygon points="65,45 80,30 80,90 65,105" fill="#2563eb" stroke="#1e40af" strokeWidth="1.5" strokeLinejoin="round" />
+                </svg>
+            </div>
+        );
+
+        const allQuestions = [
+            {
+                id: 1,
+                text: "1. Observe o mapa abaixo. Podemos dizer que:",
+                Visual: MapComponent,
+                options: [
+                    { text: "(A) A Rua 13 de Maio é paralela à Av. 9 de Julho.", correct: false },
+                    { text: "(B) A Rua Paraibuna é paralela à Rua 15 de novembro.", correct: true },
+                    { text: "(C) A Rua 13 de Maio é perpendicular à Rua Paraibuna.", correct: false },
+                    { text: "(D) A Rua 15 de novembro não tem rua paralela com ela.", correct: false }
+                ]
+            },
+            {
+                id: 2,
+                text: "2. Observe a tabela de preços abaixo. Qual é a diferença de preço entre o Computador e o Tablet?",
+                Visual: PriceTable,
+                options: [
+                    { text: "(A) R$ 965,01", correct: false },
+                    { text: "(B) R$ 854,91", correct: false },
+                    { text: "(C) R$ 434,37", correct: false },
+                    { text: "(D) R$ 425,77", correct: true }
+                ]
+            },
+            {
+                id: 3,
+                text: "3. Amélia comprou um patins para sua filha e um tablet para seu filho. Qual o valor total pago por esses brinquedos?",
+                Visual: PriceTable,
+                options: [
+                    { text: "(A) R$ 402,19", correct: false },
+                    { text: "(B) R$ 26,05", correct: false },
+                    { text: "(C) R$ 513,19", correct: true },
+                    { text: "(D) R$ 26,15", correct: false }
+                ]
+            },
+            {
+                id: 4,
+                text: "4. Marcos queria comprar um computador para sua filha. Porém, não tinha todo o dinheiro. Então ele deu uma entrada de R$ 95,39 e dividiu o restante em 5 parcelas iguais. Quanto ficou cada parcela?",
+                Visual: PriceTable,
+                options: [
+                    { text: "(A) R$ 600,00", correct: false },
+                    { text: "(B) R$ 139,08", correct: false },
+                    { text: "(C) R$ 120,00", correct: true },
+                    { text: "(D) R$ 790,78", correct: false }
+                ]
+            },
+            {
+                id: 5,
+                text: "5. O diretor de uma escola comprou 6 jogos de tabuleiro para que os alunos pudessem brincar durante uma atividade proposta pelas professoras. Qual o valor total que ele pagou pela compra dos jogos de tabuleiro?",
+                Visual: PriceTable,
+                options: [
+                    { text: "(A) R$ 139,78", correct: false },
+                    { text: "(B) R$ 151,78", correct: false },
+                    { text: "(C) R$ 291,56", correct: false },
+                    { text: "(D) R$ 874,68", correct: true }
+                ]
+            },
+            {
+                id: 6,
+                text: "6. Observe as figuras abaixo. Essas figuras têm em comum:",
+                Visual: FiguresComponent,
+                options: [
+                    { text: "(A) todas são retângulos.", correct: false },
+                    { text: "(B) a forma de quadrado.", correct: false },
+                    { text: "(C) todas são quadriláteros.", correct: true },
+                    { text: "(D) o mesmo tamanho.", correct: false }
+                ]
+            },
+            {
+                id: 7,
+                text: "7. A tabela mostra alguns jogos realizados pelas seleções dos países da copa. Conforme a tabela, quais times tiveram a mesma quantidade de empates?",
+                Visual: WorldCupTable,
+                options: [
+                    { text: "(A) Brasil e México", correct: false },
+                    { text: "(B) Itália e Alemanha", correct: false },
+                    { text: "(C) Brasil e Itália", correct: true },
+                    { text: "(D) México e Alemanha", correct: false }
+                ]
+            },
+            {
+                id: 8,
+                text: "8. O professor pediu a Lucas para decompor um número e ele fez da seguinte forma: [6 x 10.000 + 8 x 1.000 + 7 x 100 + 9 x 1]. Qual foi o número pedido pelo professor?",
+                Visual: null,
+                options: [
+                    { text: "(A) 6.879", correct: false },
+                    { text: "(B) 68.079", correct: false },
+                    { text: "(C) 68.709", correct: true },
+                    { text: "(D) 68.790", correct: false }
+                ]
+            },
+            {
+                id: 9,
+                text: "9. De acordo com os dados do IBGE, a população estimada do estado de São Paulo em 2026 será de aproximadamente 46.081.801 habitantes. Esse número decomposto em diferentes ordens é:",
+                Visual: null,
+                options: [
+                    { text: "(A) 4 dezenas de milhão + 6 unidades de milhão + 8 dezenas de milhar + 1 unidade de milhar + 8 centenas + 1 unidade.", correct: true },
+                    { text: "(B) 4 centenas de milhão + 6 dezenas de milhão + 8 unidades de milhar + 1 centena + 8 dezenas + 1 unidade.", correct: false },
+                    { text: "(C) 4 dezenas de milhar + 6 unidades de milhar + 8 centenas + 1 dezena + 8 unidades + 1 décimo.", correct: false },
+                    { text: "(D) 4 unidades de milhão + 6 centenas de milhar + 8 dezenas de milhar + 1 unidade de milhar + 8 centenas + 1 unidade.", correct: false }
+                ]
+            },
+            {
+                id: 10,
+                text: "10. Observe abaixo um sólido geométrico que é um prisma hexagonal. Identifique a planificação puramente ilustrada que representa perfeitamente esse sólido:",
+                Visual: PrismaHexagonal3D,
+                options: [
+                    { text: "", isImage: true, Visual: PlanificationB, correct: false },
+                    { text: "", isImage: true, Visual: PlanificationD, correct: false },
+                    { text: "", isImage: true, Visual: PlanificationA, correct: true },
+                    { text: "", isImage: true, Visual: PlanificationC, correct: false }
+                ]
+            },
+            {
+                id: 11,
+                text: "11. De acordo com o gráfico de consumo mensal de água abaixo, os meses em que o consumo foi menor que 300 litros foram:",
+                Visual: GraphComponent,
+                options: [
+                    { text: "(A) Agosto e Setembro.", correct: true },
+                    { text: "(B) Novembro e Dezembro.", correct: false },
+                    { text: "(C) Setembro e Dezembro.", correct: false },
+                    { text: "(D) Setembro e Outubro.", correct: false }
+                ]
+            },
+            {
+                id: 12,
+                text: "12. Numa salgadaria fazem 5.739 coxinhas e 6.483 bolinhas de queijo por dia. Então, quantos salgados são feitos ao todo por dia?",
+                Visual: null,
+                options: [
+                    { text: "(A) 744", correct: false },
+                    { text: "(B) 11.222", correct: false },
+                    { text: "(C) 12.222", correct: true },
+                    { text: "(D) 12.112", correct: false }
+                ]
+            },
+            {
+                id: 13,
+                text: "13. Gabriel ganhou de presente de natal várias camisetas e calças. Quantas combinações diferentes é possível fazer?",
+                Visual: ClothesComponent,
+                options: [
+                    { text: "(A) 10 combinações", correct: false },
+                    { text: "(B) 24 combinações", correct: true },
+                    { text: "(C) 8 combinações", correct: false },
+                    { text: "(D) 12 combinações", correct: false }
+                ]
+            },
+            {
+                id: 14,
+                text: "14. Observe o número abaixo: 187.645. Qual é o valor posicional do algarismo 8?",
+                Visual: null,
+                options: [
+                    { text: "(A) 8", correct: false },
+                    { text: "(B) 800", correct: false },
+                    { text: "(C) 8.000", correct: false },
+                    { text: "(D) 80.000", correct: true }
+                ]
+            },
+            {
+                id: 15,
+                text: "15. Anna Fridda tinha em sua carteira a seguinte quantia em dinheiro oficial. Assinale a opção que marca exatamente a quantia total que Anna Fridda tinha.",
+                Visual: MoneyComponent,
+                options: [
+                    { text: "(A) R$ 125,00", correct: false },
+                    { text: "(B) R$ 20,50", correct: false },
+                    { text: "(C) R$ 223,00", correct: false },
+                    { text: "(D) R$ 25,50", correct: true }
+                ]
+            },
+            {
+                id: 16,
+                text: "16. Observe a representação no croqui abaixo. Assinale a alternativa que mostra a localização do mercado.",
+                Visual: CroquiComponent,
+                options: [
+                    { text: "(A) C1", correct: false },
+                    { text: "(B) B7", correct: false },
+                    { text: "(C) E9", correct: true },
+                    { text: "(D) F6", correct: false }
+                ]
+            },
+            {
+                id: 17,
+                text: "17. Nicollas estava jogando o 'Jogo da roleta' ilustrada abaixo. Qual o número com maior probabilidade dele acertar ao girar a roleta?",
+                Visual: RoletaComponent,
+                options: [
+                    { text: "(A) O número 9", correct: false },
+                    { text: "(B) O número 4", correct: false },
+                    { text: "(C) O número 3", correct: false },
+                    { text: "(D) O número 5", correct: true }
+                ]
+            },
+            {
+                id: 18,
+                text: "18. Observe a reta numérica abaixo. O número 192 está no ponto:",
+                Visual: RetaComponent,
+                options: [
+                    { text: "(A) E", correct: false },
+                    { text: "(B) G", correct: false },
+                    { text: "(C) H", correct: false },
+                    { text: "(D) J", correct: true }
+                ]
+            },
+            {
+                id: 19,
+                text: "19. Qual o quociente da divisão entre 39.345 e 5?",
+                Visual: null,
+                options: [
+                    { text: "(A) 6.140", correct: false },
+                    { text: "(B) 3.255", correct: false },
+                    { text: "(C) 30.675", correct: false },
+                    { text: "(D) 7.869", correct: true }
+                ]
+            },
+            {
+                id: 20,
+                text: "20. Encontre o produto da multiplicação entre 978 e 65:",
+                Visual: null,
+                options: [
+                    { text: "(A) 14.835", correct: false },
+                    { text: "(B) 6.680", correct: false },
+                    { text: "(C) 63.570", correct: true },
+                    { text: "(D) 4.622", correct: false }
+                ]
+            }
+        ];
+
+        const shuffleArray = (array) => {
+            const arr = [...array];
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        };
+
+        const App = () => {
+            const [gameState, setGameState] = useState('start'); // start, playing, result
+            const [currentQIndex, setCurrentQIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [shuffledOptions, setShuffledOptions] = useState([]);
+            const [selectedOption, setSelectedOption] = useState(null);
+            const [isAnswered, setIsAnswered] = useState(false);
+
+            useEffect(() => {
+                if (gameState === 'playing') {
+                    setShuffledOptions(shuffleArray(allQuestions[currentQIndex].options));
+                    setSelectedOption(null);
+                    setIsAnswered(false);
+                }
+            }, [currentQIndex, gameState]);
+
+            const startGame = () => {
+                setGameState('playing');
+                setCurrentQIndex(0);
+                setScore(0);
+            };
+
+            const handleOptionClick = (option) => {
+                if (isAnswered) return;
+                setSelectedOption(option);
+                setIsAnswered(true);
+                if (option.correct) {
+                    setScore(prev => prev + 1);
+                }
+            };
+
+            const handleNext = () => {
+                if (currentQIndex < allQuestions.length - 1) {
+                    setCurrentQIndex(prev => prev + 1);
+                } else {
+                    setGameState('result');
+                }
+            };
+
+            if (gameState === 'start') {
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-gradient-to-br from-blue-100 to-green-100">
+                        <div className="bg-white p-10 rounded-3xl shadow-2xl text-center max-w-lg w-full border-b-8 border-green-500">
+                            <div className="text-6xl mb-6 animate-bounce">📚</div>
+                            <h1 className="title-font text-4xl md:text-5xl font-black text-gray-800 mb-6 drop-shadow-sm leading-tight">
+                                REVISÃO DE <br/><span className="text-green-500">MATEMÁTICA</span>
+                            </h1>
+                            <p className="text-lg text-gray-600 mb-10 font-medium">
+                                Teste seus conhecimentos! São 20 desafios para você resolver. Você consegue chegar ao 10?
+                            </p>
+                            <button 
+                                onClick={startGame}
+                                className="bg-gradient-to-r from-green-400 to-green-600 hover:from-green-500 hover:to-green-700 text-white font-bold py-5 px-12 rounded-full text-2xl shadow-[0_8px_0_rgb(21,128,61)] hover:shadow-[0_4px_0_rgb(21,128,61)] hover:translate-y-1 transform transition-all active:translate-y-2 active:shadow-none w-full"
+                            >
+                                INICIAR JOGO
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'result') {
+                const finalGrade = (score * 0.5).toFixed(2).replace('.', ',');
+                let message = "";
+                let emoji = "";
+                if (score >= 18) { message = "Fantástico! Você é um Mestre da Matemática!"; emoji = "🏆"; }
+                else if (score >= 12) { message = "Muito bem! Você está no caminho certo!"; emoji = "👍"; }
+                else { message = "Continue praticando! A matemática é um treino diário."; emoji = "💪"; }
+
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-6 bg-gradient-to-br from-blue-100 to-green-100">
+                        <div className="bg-white p-10 rounded-3xl shadow-2xl text-center max-w-lg w-full border-b-8 border-blue-500 fade-in">
+                            <div className="text-6xl mb-4">{emoji}</div>
+                            <h2 className="title-font text-4xl font-black text-gray-800 mb-4">Fim de Jogo!</h2>
+                            <p className="text-gray-600 mb-8 text-lg">{message}</p>
+                            <div className="bg-blue-50 border-2 border-blue-200 p-8 rounded-2xl mb-10">
+                                <p className="text-sm text-blue-800 uppercase font-bold tracking-widest mb-2">Sua Nota Final</p>
+                                <p className="text-7xl font-black text-blue-600 drop-shadow-sm">{finalGrade}</p>
+                                <div className="mt-4 bg-white rounded-full py-2 px-4 inline-block shadow-sm">
+                                    <p className="text-sm text-gray-600 font-bold">Acertos: <span className="text-green-600">{score}</span> de 20</p>
+                                </div>
+                            </div>
+                            <button 
+                                onClick={startGame}
+                                className="bg-gradient-to-r from-blue-400 to-blue-600 hover:from-blue-500 hover:to-blue-700 text-white font-bold py-4 px-8 rounded-full text-xl shadow-[0_6px_0_rgb(29,78,216)] hover:shadow-[0_3px_0_rgb(29,78,216)] hover:translate-y-1 transform transition-all active:translate-y-2 active:shadow-none w-full uppercase tracking-wider"
+                            >
+                                Jogar Novamente
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            const currentQuestion = allQuestions[currentQIndex];
+            const Visual = currentQuestion.Visual;
+
+            return (
+                <div className="min-h-screen flex flex-col items-center py-8 px-4 sm:px-6 bg-gray-50">
+                    <div className="w-full max-w-4xl bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200 fade-in flex flex-col">
+                        
+                        {/* Header do Jogo */}
+                        <div className="bg-gray-800 p-4 sm:p-6 flex justify-between items-center text-white">
+                            <span className="font-bold text-lg tracking-wider text-gray-300">Questão <span className="text-white text-2xl">{currentQIndex + 1}</span> / 20</span>
+                            <div className="flex items-center gap-3">
+                                <span className="text-xs uppercase tracking-widest text-gray-400 hidden sm:block">Nota Atual</span>
+                                <span className="bg-green-500 text-white px-4 py-2 rounded-lg text-lg font-black shadow-inner">
+                                    {(score * 0.5).toFixed(2).replace('.', ',')}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        {/* Progresso Inferior */}
+                        <div className="h-3 w-full bg-gray-200">
+                            <div 
+                                className="h-full bg-blue-500 transition-all duration-700 rounded-r-full"
+                                style={{ width: `${((currentQIndex + 1) / 20) * 100}%` }}
+                            ></div>
+                        </div>
+
+                        {/* Corpo da Questão */}
+                        <div className="p-6 sm:p-10 flex-grow">
+                            <h2 className="title-font text-xl sm:text-2xl font-bold text-gray-800 mb-8 leading-relaxed">
+                                {currentQuestion.text}
+                            </h2>
+
+                            {Visual && <Visual />}
+
+                            <div className={`grid gap-4 mt-8 ${currentQuestion.options[0].isImage ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-1 md:grid-cols-2'}`}>
+                                {shuffledOptions.map((option, idx) => {
+                                    // Dinâmica de Cores do Botão
+                                    let btnStyle = "bg-gray-50 hover:bg-gray-100 text-gray-700 border-2 border-gray-300 hover:border-gray-400";
+                                    
+                                    if (isAnswered) {
+                                        if (option.correct) {
+                                            btnStyle = "bg-green-500 text-white border-green-600 shadow-lg scale-[1.02] z-10 font-bold";
+                                        } else if (option === selectedOption) {
+                                            btnStyle = "bg-red-500 text-white border-red-600 shake font-bold";
+                                        } else {
+                                            btnStyle = "bg-gray-50 text-gray-400 border-gray-200 opacity-60";
+                                        }
+                                    }
+
+                                    return (
+                                        <button
+                                            key={idx}
+                                            onClick={() => handleOptionClick(option)}
+                                            disabled={isAnswered}
+                                            className={`p-5 rounded-xl text-left transition-all duration-300 transform active:scale-95 ${btnStyle} ${option.isImage ? 'flex justify-center items-center h-32' : 'text-lg'}`}
+                                        >
+                                            {option.isImage ? <option.Visual /> : option.text}
+                                            
+                                            {/* Ícones de feedback instantâneo */}
+                                            {isAnswered && option.correct && <span className="float-right text-2xl drop-shadow-md">✔️</span>}
+                                            {isAnswered && !option.correct && option === selectedOption && <span className="float-right text-2xl drop-shadow-md">❌</span>}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Botão de Avançar */}
+                            {isAnswered && (
+                                <div className="mt-10 flex justify-end fade-in">
+                                    <button 
+                                        onClick={handleNext}
+                                        className="bg-gray-800 hover:bg-black text-white font-bold py-4 px-8 rounded-xl shadow-lg transition-transform transform hover:-translate-y-1 active:translate-y-0 text-lg uppercase tracking-wider flex items-center gap-2"
+                                    >
+                                        {currentQIndex < allQuestions.length - 1 ? 'Próxima Questão ➔' : 'Ver Resultado 🏆'}
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
